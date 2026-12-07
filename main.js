@@ -30,10 +30,47 @@ var import_obsidian5 = require("obsidian");
 var LOGO_DATA_URI = "data:image/png;base64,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";
 
 // src/authModal.ts
-var import_obsidian2 = require("obsidian");
+var import_obsidian = require("obsidian");
+var AuthModal = class extends import_obsidian.Modal {
+  constructor(app, flow, statusText, onCancel = null) {
+    super(app);
+    this.flow = flow;
+    this.statusText = statusText;
+    this.onCancel = onCancel;
+  }
+  onOpen() {
+    const { contentEl } = this;
+    contentEl.empty();
+    contentEl.createEl("h2", { text: "\u767B\u5F55\u8BAF\u98DE\u5F55\u97F3" });
+    contentEl.createEl("p", { text: this.statusText });
+    contentEl.createEl("a", {
+      text: this.flow.verificationUriComplete,
+      href: this.flow.verificationUriComplete,
+      cls: "iflytek-auth-link"
+    });
+    contentEl.createEl("p", { text: "\u7528\u6237\u7801\uFF08\u70B9\u51FB\u590D\u5236\uFF09" });
+    const codeEl = contentEl.createEl("div", {
+      text: this.flow.userCode,
+      cls: "iflytek-auth-code"
+    });
+    codeEl.addEventListener("click", () => {
+      void navigator.clipboard.writeText(this.flow.userCode);
+    });
+    new import_obsidian.Setting(contentEl).addButton(
+      (btn) => btn.setButtonText("\u5728\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00").setCta().onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
+    );
+    new import_obsidian.Setting(contentEl).addButton(
+      (btn) => btn.setButtonText("\u53D6\u6D88").onClick(() => this.close())
+    );
+  }
+  onClose() {
+    this.contentEl.empty();
+    this.onCancel?.();
+  }
+};
 
 // src/http.ts
-var import_obsidian = require("obsidian");
+var import_obsidian2 = require("obsidian");
 var debugLog = null;
 function setDebugLog(fn) {
   debugLog = fn;
@@ -54,7 +91,7 @@ async function httpJson(opts) {
   let resp;
   try {
     debugLog?.(`\u2192 ${opts.method ?? "GET"} ${opts.url}`);
-    resp = await (0, import_obsidian.requestUrl)(param);
+    resp = await (0, import_obsidian2.requestUrl)(param);
     debugLog?.(`\u2190 HTTP ${resp.status} ${opts.url.split("/").pop()}`);
   } catch (err) {
     debugLog?.(`\u2717 ${opts.method ?? "GET"} ${opts.url} \u5F02\u5E38: ${err?.message ?? String(err)}`);
@@ -261,121 +298,6 @@ var TokenManager = class {
     }
     const c = await p;
     return c.accessToken;
-  }
-};
-
-// src/authModal.ts
-var AuthModal = class extends import_obsidian2.Modal {
-  constructor(app, existingClientId, onSuccess) {
-    super(app);
-    this.existingClientId = existingClientId;
-    this.onSuccess = onSuccess;
-    this.flow = null;
-    this.timer = null;
-    this.done = false;
-    this.statusEl = null;
-  }
-  async onOpen() {
-    await this.start();
-  }
-  async start() {
-    const { contentEl } = this;
-    contentEl.empty();
-    this.done = false;
-    contentEl.createEl("h2", { text: "\u767B\u5F55\u8BAF\u98DE\u5F55\u97F3" });
-    this.statusEl = contentEl.createEl("p", { text: "\u6B63\u5728\u83B7\u53D6\u6388\u6743\u94FE\u63A5\u2026" });
-    try {
-      this.flow = await startDeviceFlow(this.existingClientId);
-      const flow = this.flow;
-      if (this.done || !this.statusEl || !flow)
-        return;
-      this.statusEl.setText("\u8BF7\u6253\u5F00\u94FE\u63A5\u767B\u5F55\u8BAF\u98DE\u8D26\u53F7\u5E76\u786E\u8BA4\u6388\u6743\uFF0C\u5B8C\u6210\u540E\u8BF7\u4FDD\u6301\u672C\u7A97\u53E3\u6253\u5F00\uFF1A");
-      contentEl.createEl("a", {
-        text: flow.verificationUriComplete,
-        href: flow.verificationUriComplete,
-        cls: "iflytek-auth-link"
-      });
-      contentEl.createEl("p", { text: "\u7528\u6237\u7801\uFF08\u70B9\u51FB\u590D\u5236\uFF09" });
-      const codeEl = contentEl.createEl("div", {
-        text: flow.userCode,
-        cls: "iflytek-auth-code"
-      });
-      codeEl.addEventListener("click", () => {
-        void navigator.clipboard.writeText(flow.userCode);
-        this.statusEl?.setText("\u5DF2\u590D\u5236\u7528\u6237\u7801\uFF0C\u8BF7\u5728\u6D4F\u89C8\u5668\u4E2D\u7C98\u8D34\u5E76\u6388\u6743");
-      });
-      new import_obsidian2.Setting(contentEl).addButton(
-        (btn) => btn.setButtonText("\u5728\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00").setCta().onClick(() => window.open(flow.verificationUriComplete, "_blank"))
-      );
-      new import_obsidian2.Setting(contentEl).addButton(
-        (btn) => btn.setButtonText("\u53D6\u6D88").onClick(() => this.close())
-      );
-      this.schedulePoll();
-    } catch (err) {
-      const msg = err?.message ?? String(err);
-      console.error("[iflytek] \u6388\u6743\u542F\u52A8\u5931\u8D25", err);
-      this.statusEl?.setText(`\u6388\u6743\u542F\u52A8\u5931\u8D25\uFF1A${msg}`);
-      new import_obsidian2.Setting(contentEl).addButton(
-        (btn) => btn.setButtonText("\u91CD\u8BD5").setCta().onClick(() => void this.start())
-      );
-      new import_obsidian2.Setting(contentEl).addButton(
-        (btn) => btn.setButtonText("\u53D6\u6D88").onClick(() => this.close())
-      );
-    }
-  }
-  schedulePoll() {
-    if (this.done || !this.flow)
-      return;
-    const flow = this.flow;
-    const tick = async () => {
-      if (this.done)
-        return;
-      let result;
-      try {
-        result = await pollDeviceToken(flow);
-      } catch {
-        result = null;
-      }
-      if (this.done)
-        return;
-      if (result?.kind === "success") {
-        this.done = true;
-        this.statusEl?.setText("\u6388\u6743\u6210\u529F\uFF0C\u6B63\u5728\u4FDD\u5B58\u2026");
-        await this.onSuccess(result.credentials);
-        this.statusEl?.setText("\u6388\u6743\u6210\u529F\uFF01");
-        console.log("[iflytek] \u6388\u6743\u6210\u529F\uFF0C\u5DF2\u4FDD\u5B58\u51ED\u8BC1", {
-          hasAccessToken: !!result.credentials.accessToken,
-          hasRefreshToken: !!result.credentials.refreshToken
-        });
-        this.timer = window.setTimeout(() => this.close(), 1200);
-        return;
-      }
-      if (result?.kind === "pending") {
-        const delay = (flow.interval + (result.slowDown ? 5 : 0)) * 1e3;
-        this.timer = window.setTimeout(tick, Math.max(1e3, delay));
-        return;
-      }
-      if (result && result.kind !== "error") {
-        this.done = true;
-        this.statusEl?.setText(`\u6388\u6743\u5931\u8D25\uFF1A${result.message}`);
-        console.warn("[iflytek] \u6388\u6743\u5931\u8D25", result);
-        return;
-      }
-      if (result?.kind === "error") {
-        console.warn("[iflytek] \u8F6E\u8BE2\u51FA\u9519\uFF08\u7EE7\u7EED\u91CD\u8BD5\uFF09", result.message);
-      }
-      this.timer = window.setTimeout(tick, Math.max(1e3, flow.interval * 1e3));
-    };
-    void tick();
-  }
-  onClose() {
-    this.done = true;
-    if (this.timer !== null) {
-      window.clearTimeout(this.timer);
-      this.timer = null;
-    }
-    this.flow = null;
-    this.contentEl.empty();
   }
 };
 
@@ -1049,6 +971,11 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     this.pendingRetryCount = 0;
     this.syncing = false;
     this.debugLines = [];
+    this.activeFlow = null;
+    this.flowExpiresAt = 0;
+    this.authPollTimer = null;
+    this.authInProgress = false;
+    this.authModal = null;
   }
   async onload() {
     const loaded = await this.loadData();
@@ -1098,6 +1025,10 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       window.clearTimeout(this.pendingRetryTimer);
       this.pendingRetryTimer = null;
     }
+    if (this.authPollTimer !== null) {
+      window.clearTimeout(this.authPollTimer);
+      this.authPollTimer = null;
+    }
   }
   async saveSettings() {
     this.data.settings = this.settings;
@@ -1116,14 +1047,90 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
   }
   openAuth() {
     const existingCred = this.tokenManager ? this.tokenManager.credential : null;
-    const existingClientId = existingCred ? existingCred.clientId : void 0;
-    new AuthModal(this.app, existingClientId, async (cred) => {
+    const existingClientId = this.data.clientId ?? existingCred?.clientId ?? this.activeFlow?.clientId;
+    if (this.activeFlow && this.flowExpiresAt > Date.now()) {
+      this.showAuthModal(this.activeFlow, "\u5DF2\u4E3A\u4F60\u4FDD\u7559\u4E4B\u524D\u7684\u6388\u6743\u94FE\u63A5\uFF0C\u8BF7\u7EE7\u7EED\u7528\u5B83\uFF08\u4FDD\u6301\u5E94\u7528\u6253\u5F00\uFF0C\u6388\u6743\u4F1A\u81EA\u52A8\u5B8C\u6210\uFF09\u3002");
+      return;
+    }
+    void this.startAuthFlow(existingClientId);
+  }
+  async startAuthFlow(existingClientId) {
+    this.authInProgress = true;
+    try {
+      const flow = await startDeviceFlow(existingClientId);
+      this.activeFlow = flow;
+      this.flowExpiresAt = Date.now() + (flow.expiresIn || 600) * 1e3;
+      if (flow.clientId && this.data.clientId !== flow.clientId) {
+        this.data.clientId = flow.clientId;
+        await this.saveData(this.data);
+      }
+      this.showAuthModal(flow, "\u8BF7\u6253\u5F00\u94FE\u63A5\u767B\u5F55\u8BAF\u98DE\u8D26\u53F7\u5E76\u786E\u8BA4\u6388\u6743\uFF0C\u5B8C\u6210\u540E\u4FDD\u6301\u5E94\u7528\u6253\u5F00\u5373\u53EF\u81EA\u52A8\u5B8C\u6210\u3002");
+      this.startAuthPolling(flow);
+    } catch (err) {
+      this.authInProgress = false;
+      new import_obsidian5.Notice(`\u6388\u6743\u542F\u52A8\u5931\u8D25\uFF1A${err?.message ?? String(err)}`, 1e4);
+      console.error("[iflytek] \u6388\u6743\u542F\u52A8\u5931\u8D25", err);
+    }
+  }
+  showAuthModal(flow, statusText) {
+    this.authModal?.close();
+    this.authModal = new AuthModal(this.app, flow, statusText, () => {
+    });
+    this.authModal.open();
+  }
+  startAuthPolling(flow) {
+    const tick = async () => {
+      if (!this.activeFlow || this.activeFlow.deviceCode !== flow.deviceCode)
+        return;
+      let result;
+      try {
+        result = await pollDeviceToken(flow);
+      } catch (err) {
+        result = { kind: "error", message: err?.message ?? String(err) };
+      }
+      if (!this.activeFlow || this.activeFlow.deviceCode !== flow.deviceCode)
+        return;
+      if (result.kind === "success") {
+        await this.finishAuth(flow, result.credentials);
+        return;
+      }
+      if (result.kind === "denied" || result.kind === "expired") {
+        await this.finishAuth(flow, null, result.message);
+        return;
+      }
+      if (result.kind === "error") {
+        console.warn("[iflytek] \u8F6E\u8BE2\u51FA\u9519\uFF08\u7EE7\u7EED\uFF09", result.message);
+      }
+      const baseDelay = (flow.interval || 5) * 1e3;
+      const delay = result.kind === "pending" && result.slowDown ? baseDelay + 5e3 : baseDelay;
+      this.authPollTimer = window.setTimeout(tick, Math.max(1e3, delay));
+    };
+    void tick();
+  }
+  async finishAuth(flow, cred, errorMsg) {
+    if (this.activeFlow?.deviceCode === flow.deviceCode) {
+      this.activeFlow = null;
+      this.flowExpiresAt = 0;
+    }
+    if (this.authPollTimer !== null) {
+      window.clearTimeout(this.authPollTimer);
+      this.authPollTimer = null;
+    }
+    this.authModal?.close();
+    this.authModal = null;
+    this.authInProgress = false;
+    if (cred) {
       this.tokenManager.setCredential(cred);
       this.data.credentials = cred;
       await this.saveData(this.data);
       this.refreshIndicator();
+      new import_obsidian5.Notice("\u8BAF\u98DE\u6388\u6743\u6210\u529F", 5e3);
+      console.log("[iflytek] \u6388\u6743\u6210\u529F\uFF0C\u5DF2\u4FDD\u5B58\u51ED\u8BC1");
       window.setTimeout(() => void this.syncCommand(), 600);
-    }).open();
+    } else {
+      this.refreshIndicator();
+      new import_obsidian5.Notice(`\u6388\u6743\u5931\u8D25\uFF1A${errorMsg ?? "\u672A\u77E5\u9519\u8BEF"}`, 1e4);
+    }
   }
   async logout() {
     this.tokenManager.setCredential(null);
