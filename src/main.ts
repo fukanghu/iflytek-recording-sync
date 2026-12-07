@@ -1,6 +1,7 @@
 import { Notice, Plugin } from "obsidian";
 import { LOGO_DATA_URI } from "./logo";
 import { AuthModal } from "./authModal";
+import { setDebugLog } from "./http";
 import { Credentials, TokenManager } from "./oauth";
 import { DEFAULT_SETTINGS, IflytekSyncSettings, PluginSettingsTab } from "./settings";
 import { runSync } from "./sync";
@@ -21,6 +22,7 @@ export class IflytekSyncPlugin extends Plugin {
   private pendingRetryTimer: number | null = null;
   private pendingRetryCount = 0;
   private syncing = false;
+  private debugLines: string[] = [];
 
   async onload() {
     const loaded = (await this.loadData()) as PluginData | null;
@@ -32,6 +34,9 @@ export class IflytekSyncPlugin extends Plugin {
       await this.saveData(this.data);
       this.refreshIndicator();
     });
+
+    this.debugLines = [];
+    setDebugLog((line) => this.writeDebugLine(line));
 
     const ribbonEl = this.addRibbonIcon("mic", "同步讯飞录音", () => void this.syncCommand());
     ribbonEl.empty();
@@ -190,6 +195,21 @@ export class IflytekSyncPlugin extends Plugin {
 
   private setStatus(text: string) {
     if (this.statusBarEl) this.statusBarEl.setText(text);
+  }
+
+  private writeDebugLine(line: string) {
+    this.debugLines.push(`[${new Date().toISOString()}] ${line}`);
+    if (this.debugLines.length > 500) this.debugLines = this.debugLines.slice(-500);
+    void this.flushDebug();
+  }
+
+  private async flushDebug() {
+    try {
+      const path = `${this.manifest.dir}/auth-debug.log`;
+      await this.app.vault.adapter.write(path, this.debugLines.join("\n") + "\n");
+    } catch {
+      // ignore write failures
+    }
   }
 }
 

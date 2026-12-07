@@ -34,6 +34,10 @@ var import_obsidian2 = require("obsidian");
 
 // src/http.ts
 var import_obsidian = require("obsidian");
+var debugLog = null;
+function setDebugLog(fn) {
+  debugLog = fn;
+}
 async function httpJson(opts) {
   const headers = { ...opts.headers ?? {} };
   const param = {
@@ -49,8 +53,11 @@ async function httpJson(opts) {
   }
   let resp;
   try {
+    debugLog?.(`\u2192 ${opts.method ?? "GET"} ${opts.url}`);
     resp = await (0, import_obsidian.requestUrl)(param);
+    debugLog?.(`\u2190 HTTP ${resp.status} ${opts.url.split("/").pop()}`);
   } catch (err) {
+    debugLog?.(`\u2717 ${opts.method ?? "GET"} ${opts.url} \u5F02\u5E38: ${err?.message ?? String(err)}`);
     throw new Error(`\u7F51\u7EDC\u8BF7\u6C42\u5931\u8D25\uFF1A${err?.message ?? String(err)}`);
   }
   const text = typeof resp.text === "string" ? resp.text : "";
@@ -1041,6 +1048,7 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     this.pendingRetryTimer = null;
     this.pendingRetryCount = 0;
     this.syncing = false;
+    this.debugLines = [];
   }
   async onload() {
     const loaded = await this.loadData();
@@ -1051,6 +1059,8 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       await this.saveData(this.data);
       this.refreshIndicator();
     });
+    this.debugLines = [];
+    setDebugLog((line) => this.writeDebugLine(line));
     const ribbonEl = this.addRibbonIcon("mic", "\u540C\u6B65\u8BAF\u98DE\u5F55\u97F3", () => void this.syncCommand());
     ribbonEl.empty();
     ribbonEl.createEl("img", {
@@ -1199,6 +1209,19 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
   setStatus(text) {
     if (this.statusBarEl)
       this.statusBarEl.setText(text);
+  }
+  writeDebugLine(line) {
+    this.debugLines.push(`[${(/* @__PURE__ */ new Date()).toISOString()}] ${line}`);
+    if (this.debugLines.length > 500)
+      this.debugLines = this.debugLines.slice(-500);
+    void this.flushDebug();
+  }
+  async flushDebug() {
+    try {
+      const path = `${this.manifest.dir}/auth-debug.log`;
+      await this.app.vault.adapter.write(path, this.debugLines.join("\n") + "\n");
+    } catch {
+    }
   }
 };
 var main_default = IflytekSyncPlugin;

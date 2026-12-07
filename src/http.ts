@@ -1,5 +1,13 @@
 import { requestUrl } from "obsidian";
 
+export type DebugLogFn = (line: string) => void;
+
+let debugLog: DebugLogFn | null = null;
+
+export function setDebugLog(fn: DebugLogFn | null) {
+  debugLog = fn;
+}
+
 export interface HttpJsonOptions {
   url: string;
   method?: string;
@@ -31,8 +39,11 @@ export async function httpJson(opts: HttpJsonOptions): Promise<HttpJsonResponse>
 
   let resp: any;
   try {
+    debugLog?.(`→ ${opts.method ?? "GET"} ${opts.url}`);
     resp = await requestUrl(param);
+    debugLog?.(`← HTTP ${resp.status} ${opts.url.split("/").pop()}`);
   } catch (err: any) {
+    debugLog?.(`✗ ${opts.method ?? "GET"} ${opts.url} 异常: ${err?.message ?? String(err)}`);
     throw new Error(`网络请求失败：${err?.message ?? String(err)}`);
   }
 
