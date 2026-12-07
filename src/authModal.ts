@@ -12,6 +12,10 @@ export class AuthModal extends Modal {
   }
 
   async onOpen() {
+    await this.start();
+  }
+
+  private async start() {
     const { contentEl } = this;
     contentEl.empty();
     this.done = false;
@@ -23,7 +27,7 @@ export class AuthModal extends Modal {
       const flow = this.flow;
       if (this.done || !this.statusEl || !flow) return;
 
-      this.statusEl.setText("请在浏览器中打开以下链接，输入用户码并同意授权：");
+      this.statusEl.setText("请打开链接登录讯飞账号并确认授权，完成后请保持本窗口打开：");
       contentEl.createEl("a", {
         text: flow.verificationUriComplete,
         href: flow.verificationUriComplete,
@@ -48,7 +52,15 @@ export class AuthModal extends Modal {
 
       this.schedulePoll();
     } catch (err: any) {
-      this.statusEl?.setText(`授权启动失败：${err?.message ?? String(err)}`);
+      const msg = err?.message ?? String(err);
+      console.error("[iflytek] 授权启动失败", err);
+      this.statusEl?.setText(`授权启动失败：${msg}`);
+      new Setting(contentEl).addButton((btn) =>
+        btn.setButtonText("重试").setCta().onClick(() => void this.start())
+      );
+      new Setting(contentEl).addButton((btn) =>
+        btn.setButtonText("取消").onClick(() => this.close())
+      );
     }
   }
 

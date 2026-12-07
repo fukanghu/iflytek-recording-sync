@@ -269,6 +269,9 @@ var AuthModal = class extends import_obsidian2.Modal {
     this.statusEl = null;
   }
   async onOpen() {
+    await this.start();
+  }
+  async start() {
     const { contentEl } = this;
     contentEl.empty();
     this.done = false;
@@ -279,7 +282,7 @@ var AuthModal = class extends import_obsidian2.Modal {
       const flow = this.flow;
       if (this.done || !this.statusEl || !flow)
         return;
-      this.statusEl.setText("\u8BF7\u5728\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00\u4EE5\u4E0B\u94FE\u63A5\uFF0C\u8F93\u5165\u7528\u6237\u7801\u5E76\u540C\u610F\u6388\u6743\uFF1A");
+      this.statusEl.setText("\u8BF7\u6253\u5F00\u94FE\u63A5\u767B\u5F55\u8BAF\u98DE\u8D26\u53F7\u5E76\u786E\u8BA4\u6388\u6743\uFF0C\u5B8C\u6210\u540E\u8BF7\u4FDD\u6301\u672C\u7A97\u53E3\u6253\u5F00\uFF1A");
       contentEl.createEl("a", {
         text: flow.verificationUriComplete,
         href: flow.verificationUriComplete,
@@ -302,7 +305,15 @@ var AuthModal = class extends import_obsidian2.Modal {
       );
       this.schedulePoll();
     } catch (err) {
-      this.statusEl?.setText(`\u6388\u6743\u542F\u52A8\u5931\u8D25\uFF1A${err?.message ?? String(err)}`);
+      const msg = err?.message ?? String(err);
+      console.error("[iflytek] \u6388\u6743\u542F\u52A8\u5931\u8D25", err);
+      this.statusEl?.setText(`\u6388\u6743\u542F\u52A8\u5931\u8D25\uFF1A${msg}`);
+      new import_obsidian2.Setting(contentEl).addButton(
+        (btn) => btn.setButtonText("\u91CD\u8BD5").setCta().onClick(() => void this.start())
+      );
+      new import_obsidian2.Setting(contentEl).addButton(
+        (btn) => btn.setButtonText("\u53D6\u6D88").onClick(() => this.close())
+      );
     }
   }
   schedulePoll() {
