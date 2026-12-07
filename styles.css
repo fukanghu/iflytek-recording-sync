@@ -1,0 +1,18 @@
+.iflytek-auth-code {
+  font-family: var(--font-monospace);
+  font-size: 2em;
+  letter-spacing: 0.25em;
+  text-align: center;
+  padding: 0.5em 0;
+  user-select: all;
+  border-radius: var(--radius-m);
+  background: var(--background-modifier-hover);
+  margin: 0.5em 0;
+}
+
+.iflytek-auth-link {
+  word-break: break-all;
+  color: var(--link-color);
+  cursor: pointer;
+}
+
