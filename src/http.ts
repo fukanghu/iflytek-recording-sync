@@ -8,6 +8,10 @@ export function setDebugLog(fn: DebugLogFn | null) {
   debugLog = fn;
 }
 
+export function debugNote(line: string) {
+  debugLog?.(line);
+}
+
 export interface HttpJsonOptions {
   url: string;
   method?: string;

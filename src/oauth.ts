@@ -1,4 +1,4 @@
-import { formBody, httpJson } from "./http";
+import { debugNote, formBody, httpJson } from "./http";
 
 export interface Credentials {
   environment: "prod";
@@ -143,6 +143,9 @@ export async function pollDeviceToken(flow: DeviceFlow): Promise<PollDeviceToken
   }
 
   const err = r.json?.error;
+  if (r.status < 200 || r.status >= 300) {
+    debugNote(`token 轮询：HTTP ${r.status} error=${err ?? "unknown"}`);
+  }
   if (err === "authorization_pending") return { kind: "pending", slowDown: false };
   if (err === "slow_down") return { kind: "pending", slowDown: true };
   if (err === "access_denied") return { kind: "denied", message: "用户拒绝了授权" };

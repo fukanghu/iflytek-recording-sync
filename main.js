@@ -92,6 +92,9 @@ var debugLog = null;
 function setDebugLog(fn) {
   debugLog = fn;
 }
+function debugNote(line) {
+  debugLog?.(line);
+}
 async function httpJson(opts) {
   const headers = { ...opts.headers ?? {} };
   const param = {
@@ -231,6 +234,9 @@ async function pollDeviceToken(flow) {
     return { kind: "success", credentials: buildCredentials(flow.clientId, r.json) };
   }
   const err = r.json?.error;
+  if (r.status < 200 || r.status >= 300) {
+    debugNote(`token \u8F6E\u8BE2\uFF1AHTTP ${r.status} error=${err ?? "unknown"}`);
+  }
   if (err === "authorization_pending")
     return { kind: "pending", slowDown: false };
   if (err === "slow_down")
@@ -977,6 +983,8 @@ function snapshot(rec, filePath) {
 }
 
 // src/main.ts
+var PENDING_AUTH_VERSION = 2;
+var POLL_MARGIN_MS = 1e3;
 var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
   constructor() {
     super(...arguments);
@@ -1070,13 +1078,13 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     }
   }
   openAuth() {
-    const existingCred = this.tokenManager ? this.tokenManager.credential : null;
-    const existingClientId = this.data.clientId ?? existingCred?.clientId ?? this.activeFlow?.clientId;
     if (this.activeFlow && this.flowExpiresAt > Date.now() && this.activeFlow.verificationUriComplete) {
       this.showAuthModal(this.activeFlow, "\u5DF2\u4E3A\u4F60\u4FDD\u7559\u4E4B\u524D\u7684\u6388\u6743\u94FE\u63A5\uFF0C\u8BF7\u7EE7\u7EED\u7528\u5B83\uFF08\u4FDD\u6301\u5E94\u7528\u6253\u5F00\uFF0C\u6388\u6743\u4F1A\u81EA\u52A8\u5B8C\u6210\uFF09\u3002");
       return;
     }
-    void this.startAuthFlow(existingClientId);
+    if (this.authInProgress)
+      return;
+    void this.startAuthFlow();
   }
   async startAuthFlow(existingClientId) {
     this.authInProgress = true;
@@ -1086,6 +1094,7 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       this.flowExpiresAt = Date.now() + (flow.expiresIn || 600) * 1e3;
       this.data.clientId = flow.clientId;
       this.data.pendingAuth = {
+        v: PENDING_AUTH_VERSION,
         deviceCode: flow.deviceCode,
         clientId: flow.clientId,
         tokenEndpoint: flow.tokenEndpoint,
@@ -1111,6 +1120,9 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     this.authModal.open();
   }
   startAuthPolling(flow) {
+    const schedule = (delayMs) => {
+      this.authPollTimer = window.setTimeout(tick, Math.max(1e3, delayMs));
+    };
     const tick = async () => {
       if (!this.activeFlow || this.activeFlow.deviceCode !== flow.deviceCode)
         return;
@@ -1133,11 +1145,17 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       if (result.kind === "error") {
         console.warn("[iflytek] \u8F6E\u8BE2\u51FA\u9519\uFF08\u7EE7\u7EED\uFF09", result.message);
       }
-      const baseDelay = (flow.interval || 5) * 1e3;
-      const delay = result.kind === "pending" && result.slowDown ? baseDelay + 5e3 : baseDelay;
-      this.authPollTimer = window.setTimeout(tick, Math.max(1e3, delay));
+      if (result.kind === "pending" && result.slowDown) {
+        flow.interval = (flow.interval || 5) + 5;
+        if (this.data.pendingAuth && this.data.pendingAuth.deviceCode === flow.deviceCode) {
+          this.data.pendingAuth.interval = flow.interval;
+          void this.saveData(this.data);
+        }
+        this.writeDebugLine(`\u670D\u52A1\u7AEF\u8981\u6C42\u653E\u6162\u8F6E\u8BE2\uFF0C\u95F4\u9694\u8C03\u6574\u4E3A ${flow.interval}s`);
+      }
+      schedule((flow.interval || 5) * 1e3 + POLL_MARGIN_MS);
     };
-    void tick();
+    schedule((flow.interval || 5) * 1e3 + POLL_MARGIN_MS);
   }
   async finishAuth(flow, cred, errorMsg) {
     if (this.activeFlow?.deviceCode === flow.deviceCode) {
@@ -1171,6 +1189,13 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     const p = this.data.pendingAuth;
     if (!p)
       return;
+    if (p.v !== PENDING_AUTH_VERSION) {
+      this.data.pendingAuth = void 0;
+      this.data.clientId = void 0;
+      await this.saveData(this.data);
+      this.writeDebugLine("\u4E22\u5F03\u65E7\u7248\u5F85\u6388\u6743\u8BB0\u5F55\uFF0C\u8BF7\u91CD\u65B0\u767B\u5F55");
+      return;
+    }
     if (p.expiresAt <= Date.now()) {
       this.data.pendingAuth = void 0;
       await this.saveData(this.data);

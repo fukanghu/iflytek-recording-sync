@@ -1,11 +1,10 @@
 {
   "id": "iflytek-recording-sync",
   "name": "讯飞录音同步",
-  "version": "1.1.7",
+  "version": "1.1.8",
   "minAppVersion": "0.15.0",
   "description": "将讯飞录音笔 / 录音卡中的录音转写与总结同步为 Obsidian 笔记。",
   "author": "fukanghu",
   "authorUrl": "https://github.com/fukanghu/iflytek-recording-sync",
   "isDesktopOnly": true
 }
-

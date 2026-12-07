@@ -6,7 +6,13 @@ import { Credentials, DeviceFlow, PollDeviceTokenResult, TokenManager, pollDevic
 import { DEFAULT_SETTINGS, IflytekSyncSettings, PluginSettingsTab } from "./settings";
 import { runSync } from "./sync";
 
+// 旧版 pendingAuth 可能绑定的是调试脚本注册的 client（如 debug-flow），升级后直接丢弃。
+const PENDING_AUTH_VERSION = 2;
+// 轮询间隔上额外留 1 秒余量，避免卡在服务端限流的边界上。
+const POLL_MARGIN_MS = 1000;
+
 interface PendingAuth {
+  v?: number;
   deviceCode: string;
   clientId: string;
   tokenEndpoint: string;
@@ -127,16 +133,16 @@ export class IflytekSyncPlugin extends Plugin {
   }
 
   openAuth() {
-    const existingCred = this.tokenManager ? this.tokenManager.credential : null;
-    const existingClientId = this.data.clientId ?? existingCred?.clientId ?? this.activeFlow?.clientId;
-
     // 复用仍在有效期内、且带有可显示链接的 flow；否则重新发起（避免显示空码）
     if (this.activeFlow && this.flowExpiresAt > Date.now() && this.activeFlow.verificationUriComplete) {
       this.showAuthModal(this.activeFlow, "已为你保留之前的授权链接，请继续用它（保持应用打开，授权会自动完成）。");
       return;
     }
 
-    void this.startAuthFlow(existingClientId);
+    if (this.authInProgress) return;
+
+    // 登录时总是让插件重新注册自己的客户端，不复用历史遗留（如调试脚本生成的）client_id
+    void this.startAuthFlow();
   }
 
   private async startAuthFlow(existingClientId?: string) {
@@ -148,6 +154,7 @@ export class IflytekSyncPlugin extends Plugin {
 
       this.data.clientId = flow.clientId;
       this.data.pendingAuth = {
+        v: PENDING_AUTH_VERSION,
         deviceCode: flow.deviceCode,
         clientId: flow.clientId,
         tokenEndpoint: flow.tokenEndpoint,
@@ -177,6 +184,10 @@ export class IflytekSyncPlugin extends Plugin {
   }
 
   private startAuthPolling(flow: DeviceFlow) {
+    const schedule = (delayMs: number) => {
+      this.authPollTimer = window.setTimeout(tick, Math.max(1000, delayMs));
+    };
+
     const tick = async () => {
       if (!this.activeFlow || this.activeFlow.deviceCode !== flow.deviceCode) return;
 
@@ -201,11 +212,22 @@ export class IflytekSyncPlugin extends Plugin {
         console.warn("[iflytek] 轮询出错（继续）", result.message);
       }
 
-      const baseDelay = (flow.interval || 5) * 1000;
-      const delay = result.kind === "pending" && result.slowDown ? baseDelay + 5000 : baseDelay;
-      this.authPollTimer = window.setTimeout(tick, Math.max(1000, delay));
+      // RFC 8628：收到 slow_down 后要把间隔永久加 5 秒（而不是只加一次），
+      // 否则会一直踩在服务端限流上，永远领不到 token。
+      if (result.kind === "pending" && result.slowDown) {
+        flow.interval = (flow.interval || 5) + 5;
+        if (this.data.pendingAuth && this.data.pendingAuth.deviceCode === flow.deviceCode) {
+          this.data.pendingAuth.interval = flow.interval;
+          void this.saveData(this.data);
+        }
+        this.writeDebugLine(`服务端要求放慢轮询，间隔调整为 ${flow.interval}s`);
+      }
+
+      schedule((flow.interval || 5) * 1000 + POLL_MARGIN_MS);
     };
-    void tick();
+
+    // 第一次轮询也要等满 interval，避免刚申请就立刻请求触发 slow_down
+    schedule((flow.interval || 5) * 1000 + POLL_MARGIN_MS);
   }
 
   private async finishAuth(flow: DeviceFlow, cred: Credentials | null, errorMsg?: string) {
@@ -241,6 +263,16 @@ export class IflytekSyncPlugin extends Plugin {
   private async resumePendingAuth() {
     const p = this.data.pendingAuth;
     if (!p) return;
+
+    // 丢弃旧格式的待授权记录（可能是调试 client 留下的、且已被服务端限流的流程）
+    if (p.v !== PENDING_AUTH_VERSION) {
+      this.data.pendingAuth = undefined;
+      this.data.clientId = undefined;
+      await this.saveData(this.data);
+      this.writeDebugLine("丢弃旧版待授权记录，请重新登录");
+      return;
+    }
+
     if (p.expiresAt <= Date.now()) {
       this.data.pendingAuth = undefined;
       await this.saveData(this.data);
