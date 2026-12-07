@@ -26,6 +26,9 @@ __export(main_exports, {
 module.exports = __toCommonJS(main_exports);
 var import_obsidian5 = require("obsidian");
 
+// src/logo.ts
+var LOGO_DATA_URI = "data:image/png;base64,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";
+
 // src/authModal.ts
 var import_obsidian2 = require("obsidian");
 
@@ -322,6 +325,10 @@ var AuthModal = class extends import_obsidian2.Modal {
         this.statusEl?.setText("\u6388\u6743\u6210\u529F\uFF0C\u6B63\u5728\u4FDD\u5B58\u2026");
         await this.onSuccess(result.credentials);
         this.statusEl?.setText("\u6388\u6743\u6210\u529F\uFF01");
+        console.log("[iflytek] \u6388\u6743\u6210\u529F\uFF0C\u5DF2\u4FDD\u5B58\u51ED\u8BC1", {
+          hasAccessToken: !!result.credentials.accessToken,
+          hasRefreshToken: !!result.credentials.refreshToken
+        });
         this.timer = window.setTimeout(() => this.close(), 1200);
         return;
       }
@@ -333,7 +340,11 @@ var AuthModal = class extends import_obsidian2.Modal {
       if (result && result.kind !== "error") {
         this.done = true;
         this.statusEl?.setText(`\u6388\u6743\u5931\u8D25\uFF1A${result.message}`);
+        console.warn("[iflytek] \u6388\u6743\u5931\u8D25", result);
         return;
+      }
+      if (result?.kind === "error") {
+        console.warn("[iflytek] \u8F6E\u8BE2\u51FA\u9519\uFF08\u7EE7\u7EED\u91CD\u8BD5\uFF09", result.message);
       }
       this.timer = window.setTimeout(tick, Math.max(1e3, flow.interval * 1e3));
     };
@@ -1029,7 +1040,14 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       await this.saveData(this.data);
       this.refreshIndicator();
     });
-    this.addRibbonIcon("mic", "\u540C\u6B65\u8BAF\u98DE\u5F55\u97F3", () => void this.syncCommand());
+    const ribbonEl = this.addRibbonIcon("mic", "\u540C\u6B65\u8BAF\u98DE\u5F55\u97F3", () => void this.syncCommand());
+    ribbonEl.empty();
+    ribbonEl.createEl("img", {
+      attr: {
+        src: LOGO_DATA_URI,
+        style: "height:18px;width:20px;object-fit:contain;"
+      }
+    });
     this.statusBarEl = this.addStatusBarItem();
     this.refreshIndicator();
     this.addCommand({

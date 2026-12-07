@@ -72,6 +72,10 @@ export class AuthModal extends Modal {
         this.statusEl?.setText("授权成功，正在保存…");
         await this.onSuccess(result.credentials);
         this.statusEl?.setText("授权成功！");
+        console.log("[iflytek] 授权成功，已保存凭证", {
+          hasAccessToken: !!result.credentials.accessToken,
+          hasRefreshToken: !!result.credentials.refreshToken
+        });
         this.timer = window.setTimeout(() => this.close(), 1200);
         return;
       }
@@ -85,7 +89,12 @@ export class AuthModal extends Modal {
       if (result && result.kind !== "error") {
         this.done = true;
         this.statusEl?.setText(`授权失败：${result.message}`);
+        console.warn("[iflytek] 授权失败", result);
         return;
+      }
+
+      if (result?.kind === "error") {
+        console.warn("[iflytek] 轮询出错（继续重试）", result.message);
       }
 
       this.timer = window.setTimeout(tick, Math.max(1000, flow.interval * 1000));

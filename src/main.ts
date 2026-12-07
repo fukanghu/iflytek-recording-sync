@@ -1,4 +1,5 @@
 import { Notice, Plugin } from "obsidian";
+import { LOGO_DATA_URI } from "./logo";
 import { AuthModal } from "./authModal";
 import { Credentials, TokenManager } from "./oauth";
 import { DEFAULT_SETTINGS, IflytekSyncSettings, PluginSettingsTab } from "./settings";
@@ -32,7 +33,14 @@ export class IflytekSyncPlugin extends Plugin {
       this.refreshIndicator();
     });
 
-    this.addRibbonIcon("mic", "同步讯飞录音", () => void this.syncCommand());
+    const ribbonEl = this.addRibbonIcon("mic", "同步讯飞录音", () => void this.syncCommand());
+    ribbonEl.empty();
+    ribbonEl.createEl("img", {
+      attr: {
+        src: LOGO_DATA_URI,
+        style: "height:18px;width:20px;object-fit:contain;"
+      }
+    });
     this.statusBarEl = this.addStatusBarItem();
     this.refreshIndicator();
 
