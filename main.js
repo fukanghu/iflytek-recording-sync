@@ -48,6 +48,14 @@ var AuthModal = class extends import_obsidian.Modal {
       href: this.flow.verificationUriComplete,
       cls: "iflytek-auth-link"
     });
+    const urlEl = contentEl.createEl("div", {
+      text: this.flow.verificationUriComplete,
+      cls: "iflytek-auth-url"
+    });
+    urlEl.style.userSelect = "all";
+    urlEl.style.wordBreak = "break-all";
+    urlEl.style.fontSize = "0.85em";
+    urlEl.style.opacity = "0.85";
     contentEl.createEl("p", { text: "\u7528\u6237\u7801\uFF08\u70B9\u51FB\u590D\u5236\uFF09" });
     const codeEl = contentEl.createEl("div", {
       text: this.flow.userCode,
@@ -57,6 +65,10 @@ var AuthModal = class extends import_obsidian.Modal {
       void navigator.clipboard.writeText(this.flow.userCode);
     });
     new import_obsidian.Setting(contentEl).addButton(
+      (btn) => btn.setButtonText("\u590D\u5236\u94FE\u63A5").onClick(() => {
+        void navigator.clipboard.writeText(this.flow.verificationUriComplete);
+      })
+    ).addButton(
       (btn) => btn.setButtonText("\u5728\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00").setCta().onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
     );
     new import_obsidian.Setting(contentEl).addButton(
@@ -1015,6 +1027,7 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     });
     this.addSettingTab(new PluginSettingsTab(this.app, this));
     this.setupAutoSync();
+    void this.resumePendingAuth();
   }
   onunload() {
     if (this.autoSyncTimer !== null) {
@@ -1060,11 +1073,17 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       const flow = await startDeviceFlow(existingClientId);
       this.activeFlow = flow;
       this.flowExpiresAt = Date.now() + (flow.expiresIn || 600) * 1e3;
-      if (flow.clientId && this.data.clientId !== flow.clientId) {
-        this.data.clientId = flow.clientId;
-        await this.saveData(this.data);
-      }
-      this.showAuthModal(flow, "\u8BF7\u6253\u5F00\u94FE\u63A5\u767B\u5F55\u8BAF\u98DE\u8D26\u53F7\u5E76\u786E\u8BA4\u6388\u6743\uFF0C\u5B8C\u6210\u540E\u4FDD\u6301\u5E94\u7528\u6253\u5F00\u5373\u53EF\u81EA\u52A8\u5B8C\u6210\u3002");
+      this.data.clientId = flow.clientId;
+      this.data.pendingAuth = {
+        deviceCode: flow.deviceCode,
+        clientId: flow.clientId,
+        tokenEndpoint: flow.tokenEndpoint,
+        interval: flow.interval || 5,
+        expiresAt: this.flowExpiresAt
+      };
+      await this.saveData(this.data);
+      this.writeDebugLine(`\u5F00\u59CB\u6388\u6743 user_code=${flow.userCode} uri=${flow.verificationUriComplete}`);
+      this.showAuthModal(flow, "\u8BF7\u590D\u5236\u94FE\u63A5\u5230\u6D4F\u89C8\u5668\u767B\u5F55\u5E76\u786E\u8BA4\u6388\u6743\uFF0C\u5B8C\u6210\u540E\u4FDD\u6301 Obsidian \u6253\u5F00\u5373\u53EF\u81EA\u52A8\u5B8C\u6210\u3002");
       this.startAuthPolling(flow);
     } catch (err) {
       this.authInProgress = false;
@@ -1122,15 +1141,43 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     if (cred) {
       this.tokenManager.setCredential(cred);
       this.data.credentials = cred;
+      this.data.pendingAuth = void 0;
       await this.saveData(this.data);
       this.refreshIndicator();
       new import_obsidian5.Notice("\u8BAF\u98DE\u6388\u6743\u6210\u529F", 5e3);
       console.log("[iflytek] \u6388\u6743\u6210\u529F\uFF0C\u5DF2\u4FDD\u5B58\u51ED\u8BC1");
       window.setTimeout(() => void this.syncCommand(), 600);
     } else {
+      this.data.pendingAuth = void 0;
+      await this.saveData(this.data);
       this.refreshIndicator();
       new import_obsidian5.Notice(`\u6388\u6743\u5931\u8D25\uFF1A${errorMsg ?? "\u672A\u77E5\u9519\u8BEF"}`, 1e4);
     }
+  }
+  async resumePendingAuth() {
+    const p = this.data.pendingAuth;
+    if (!p)
+      return;
+    if (p.expiresAt <= Date.now()) {
+      this.data.pendingAuth = void 0;
+      await this.saveData(this.data);
+      return;
+    }
+    const flow = {
+      verificationUri: "",
+      verificationUriComplete: "",
+      userCode: "",
+      expiresIn: Math.floor((p.expiresAt - Date.now()) / 1e3),
+      interval: p.interval || 5,
+      clientId: p.clientId,
+      deviceCode: p.deviceCode,
+      tokenEndpoint: p.tokenEndpoint
+    };
+    this.activeFlow = flow;
+    this.flowExpiresAt = p.expiresAt;
+    this.writeDebugLine("\u68C0\u6D4B\u5230\u672A\u5B8C\u6210\u7684\u6388\u6743\uFF0C\u81EA\u52A8\u6062\u590D\u8F6E\u8BE2");
+    new import_obsidian5.Notice("\u6B63\u5728\u7B49\u5F85\u8BAF\u98DE\u6388\u6743\u5B8C\u6210\u2026", 5e3);
+    this.startAuthPolling(flow);
   }
   async logout() {
     this.tokenManager.setCredential(null);

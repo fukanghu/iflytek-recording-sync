@@ -6,9 +6,18 @@ import { Credentials, DeviceFlow, PollDeviceTokenResult, TokenManager, pollDevic
 import { DEFAULT_SETTINGS, IflytekSyncSettings, PluginSettingsTab } from "./settings";
 import { runSync } from "./sync";
 
+interface PendingAuth {
+  deviceCode: string;
+  clientId: string;
+  tokenEndpoint: string;
+  interval: number;
+  expiresAt: number;
+}
+
 interface PluginData {
   credentials?: Credentials;
   clientId?: string;
+  pendingAuth?: PendingAuth;
   settings?: Partial<IflytekSyncSettings>;
   synced?: Record<string, any>;
 }
@@ -73,6 +82,7 @@ export class IflytekSyncPlugin extends Plugin {
 
     this.addSettingTab(new PluginSettingsTab(this.app, this));
     this.setupAutoSync();
+    void this.resumePendingAuth();
   }
 
   onunload() {
@@ -128,12 +138,18 @@ export class IflytekSyncPlugin extends Plugin {
       this.activeFlow = flow;
       this.flowExpiresAt = Date.now() + (flow.expiresIn || 600) * 1000;
 
-      if (flow.clientId && this.data.clientId !== flow.clientId) {
-        this.data.clientId = flow.clientId;
-        await this.saveData(this.data);
-      }
+      this.data.clientId = flow.clientId;
+      this.data.pendingAuth = {
+        deviceCode: flow.deviceCode,
+        clientId: flow.clientId,
+        tokenEndpoint: flow.tokenEndpoint,
+        interval: flow.interval || 5,
+        expiresAt: this.flowExpiresAt
+      };
+      await this.saveData(this.data);
+      this.writeDebugLine(`开始授权 user_code=${flow.userCode} uri=${flow.verificationUriComplete}`);
 
-      this.showAuthModal(flow, "请打开链接登录讯飞账号并确认授权，完成后保持应用打开即可自动完成。");
+      this.showAuthModal(flow, "请复制链接到浏览器登录并确认授权，完成后保持 Obsidian 打开即可自动完成。");
       this.startAuthPolling(flow);
     } catch (err: any) {
       this.authInProgress = false;
@@ -198,15 +214,43 @@ export class IflytekSyncPlugin extends Plugin {
     if (cred) {
       this.tokenManager.setCredential(cred);
       this.data.credentials = cred;
+      this.data.pendingAuth = undefined;
       await this.saveData(this.data);
       this.refreshIndicator();
       new Notice("讯飞授权成功", 5000);
       console.log("[iflytek] 授权成功，已保存凭证");
       window.setTimeout(() => void this.syncCommand(), 600);
     } else {
+      this.data.pendingAuth = undefined;
+      await this.saveData(this.data);
       this.refreshIndicator();
       new Notice(`授权失败：${errorMsg ?? "未知错误"}`, 10000);
     }
+  }
+
+  private async resumePendingAuth() {
+    const p = this.data.pendingAuth;
+    if (!p) return;
+    if (p.expiresAt <= Date.now()) {
+      this.data.pendingAuth = undefined;
+      await this.saveData(this.data);
+      return;
+    }
+    const flow: DeviceFlow = {
+      verificationUri: "",
+      verificationUriComplete: "",
+      userCode: "",
+      expiresIn: Math.floor((p.expiresAt - Date.now()) / 1000),
+      interval: p.interval || 5,
+      clientId: p.clientId,
+      deviceCode: p.deviceCode,
+      tokenEndpoint: p.tokenEndpoint
+    };
+    this.activeFlow = flow;
+    this.flowExpiresAt = p.expiresAt;
+    this.writeDebugLine("检测到未完成的授权，自动恢复轮询");
+    new Notice("正在等待讯飞授权完成…", 5000);
+    this.startAuthPolling(flow);
   }
 
   async logout() {

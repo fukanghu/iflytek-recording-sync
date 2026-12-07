@@ -22,6 +22,17 @@ export class AuthModal extends Modal {
       href: this.flow.verificationUriComplete,
       cls: "iflytek-auth-link"
     });
+
+    // 完整链接以纯文本显示，方便可靠地复制到浏览器
+    const urlEl = contentEl.createEl("div", {
+      text: this.flow.verificationUriComplete,
+      cls: "iflytek-auth-url"
+    });
+    urlEl.style.userSelect = "all";
+    urlEl.style.wordBreak = "break-all";
+    urlEl.style.fontSize = "0.85em";
+    urlEl.style.opacity = "0.85";
+
     contentEl.createEl("p", { text: "用户码（点击复制）" });
     const codeEl = contentEl.createEl("div", {
       text: this.flow.userCode,
@@ -32,6 +43,10 @@ export class AuthModal extends Modal {
     });
 
     new Setting(contentEl).addButton((btn) =>
+      btn.setButtonText("复制链接").onClick(() => {
+        void navigator.clipboard.writeText(this.flow.verificationUriComplete);
+      })
+    ).addButton((btn) =>
       btn.setButtonText("在浏览器中打开").setCta().onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
     );
     new Setting(contentEl).addButton((btn) =>
