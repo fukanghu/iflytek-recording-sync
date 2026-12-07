@@ -16,6 +16,11 @@ export class AuthModal extends Modal {
     contentEl.empty();
     contentEl.createEl("h2", { text: "登录讯飞录音" });
     contentEl.createEl("p", { text: this.statusText });
+    const steps = contentEl.createEl("ol");
+    steps.createEl("li", { text: "点下面的【复制链接】" });
+    steps.createEl("li", { text: "粘贴到你平时用的浏览器（Safari/Chrome）打开" });
+    steps.createEl("li", { text: "登录讯飞账号并确认授权" });
+    steps.createEl("li", { text: "回到 Obsidian 等待自动完成（保持打开）" });
 
     contentEl.createEl("a", {
       text: this.flow.verificationUriComplete,
@@ -43,11 +48,11 @@ export class AuthModal extends Modal {
     });
 
     new Setting(contentEl).addButton((btn) =>
-      btn.setButtonText("复制链接").onClick(() => {
+      btn.setButtonText("复制链接").setCta().onClick(() => {
         void navigator.clipboard.writeText(this.flow.verificationUriComplete);
       })
     ).addButton((btn) =>
-      btn.setButtonText("在浏览器中打开").setCta().onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
+      btn.setButtonText("在浏览器中打开").onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
     );
     new Setting(contentEl).addButton((btn) =>
       btn.setButtonText("取消").onClick(() => this.close())

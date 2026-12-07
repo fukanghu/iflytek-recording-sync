@@ -43,6 +43,11 @@ var AuthModal = class extends import_obsidian.Modal {
     contentEl.empty();
     contentEl.createEl("h2", { text: "\u767B\u5F55\u8BAF\u98DE\u5F55\u97F3" });
     contentEl.createEl("p", { text: this.statusText });
+    const steps = contentEl.createEl("ol");
+    steps.createEl("li", { text: "\u70B9\u4E0B\u9762\u7684\u3010\u590D\u5236\u94FE\u63A5\u3011" });
+    steps.createEl("li", { text: "\u7C98\u8D34\u5230\u4F60\u5E73\u65F6\u7528\u7684\u6D4F\u89C8\u5668\uFF08Safari/Chrome\uFF09\u6253\u5F00" });
+    steps.createEl("li", { text: "\u767B\u5F55\u8BAF\u98DE\u8D26\u53F7\u5E76\u786E\u8BA4\u6388\u6743" });
+    steps.createEl("li", { text: "\u56DE\u5230 Obsidian \u7B49\u5F85\u81EA\u52A8\u5B8C\u6210\uFF08\u4FDD\u6301\u6253\u5F00\uFF09" });
     contentEl.createEl("a", {
       text: this.flow.verificationUriComplete,
       href: this.flow.verificationUriComplete,
@@ -65,11 +70,11 @@ var AuthModal = class extends import_obsidian.Modal {
       void navigator.clipboard.writeText(this.flow.userCode);
     });
     new import_obsidian.Setting(contentEl).addButton(
-      (btn) => btn.setButtonText("\u590D\u5236\u94FE\u63A5").onClick(() => {
+      (btn) => btn.setButtonText("\u590D\u5236\u94FE\u63A5").setCta().onClick(() => {
         void navigator.clipboard.writeText(this.flow.verificationUriComplete);
       })
     ).addButton(
-      (btn) => btn.setButtonText("\u5728\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00").setCta().onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
+      (btn) => btn.setButtonText("\u5728\u6D4F\u89C8\u5668\u4E2D\u6253\u5F00").onClick(() => window.open(this.flow.verificationUriComplete, "_blank"))
     );
     new import_obsidian.Setting(contentEl).addButton(
       (btn) => btn.setButtonText("\u53D6\u6D88").onClick(() => this.close())
@@ -998,8 +1003,14 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       await this.saveData(this.data);
       this.refreshIndicator();
     });
-    this.debugLines = [];
+    try {
+      const existing = await this.app.vault.adapter.read(`${this.manifest.dir}/auth-debug.log`);
+      this.debugLines = existing.split("\n").filter(Boolean);
+    } catch {
+      this.debugLines = [];
+    }
     setDebugLog((line) => this.writeDebugLine(line));
+    this.writeDebugLine("--- \u63D2\u4EF6\u52A0\u8F7D ---");
     const ribbonEl = this.addRibbonIcon("mic", "\u540C\u6B65\u8BAF\u98DE\u5F55\u97F3", () => void this.syncCommand());
     ribbonEl.empty();
     ribbonEl.createEl("img", {
@@ -1061,7 +1072,7 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
   openAuth() {
     const existingCred = this.tokenManager ? this.tokenManager.credential : null;
     const existingClientId = this.data.clientId ?? existingCred?.clientId ?? this.activeFlow?.clientId;
-    if (this.activeFlow && this.flowExpiresAt > Date.now()) {
+    if (this.activeFlow && this.flowExpiresAt > Date.now() && this.activeFlow.verificationUriComplete) {
       this.showAuthModal(this.activeFlow, "\u5DF2\u4E3A\u4F60\u4FDD\u7559\u4E4B\u524D\u7684\u6388\u6743\u94FE\u63A5\uFF0C\u8BF7\u7EE7\u7EED\u7528\u5B83\uFF08\u4FDD\u6301\u5E94\u7528\u6253\u5F00\uFF0C\u6388\u6743\u4F1A\u81EA\u52A8\u5B8C\u6210\uFF09\u3002");
       return;
     }
@@ -1079,7 +1090,9 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
         clientId: flow.clientId,
         tokenEndpoint: flow.tokenEndpoint,
         interval: flow.interval || 5,
-        expiresAt: this.flowExpiresAt
+        expiresAt: this.flowExpiresAt,
+        userCode: flow.userCode,
+        verificationUriComplete: flow.verificationUriComplete
       };
       await this.saveData(this.data);
       this.writeDebugLine(`\u5F00\u59CB\u6388\u6743 user_code=${flow.userCode} uri=${flow.verificationUriComplete}`);
@@ -1164,9 +1177,9 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
       return;
     }
     const flow = {
-      verificationUri: "",
-      verificationUriComplete: "",
-      userCode: "",
+      verificationUri: p.verificationUriComplete,
+      verificationUriComplete: p.verificationUriComplete,
+      userCode: p.userCode,
       expiresIn: Math.floor((p.expiresAt - Date.now()) / 1e3),
       interval: p.interval || 5,
       clientId: p.clientId,
@@ -1175,8 +1188,8 @@ var IflytekSyncPlugin = class extends import_obsidian5.Plugin {
     };
     this.activeFlow = flow;
     this.flowExpiresAt = p.expiresAt;
-    this.writeDebugLine("\u68C0\u6D4B\u5230\u672A\u5B8C\u6210\u7684\u6388\u6743\uFF0C\u81EA\u52A8\u6062\u590D\u8F6E\u8BE2");
-    new import_obsidian5.Notice("\u6B63\u5728\u7B49\u5F85\u8BAF\u98DE\u6388\u6743\u5B8C\u6210\u2026", 5e3);
+    this.writeDebugLine(`\u6062\u590D\u672A\u5B8C\u6210\u7684\u6388\u6743 user_code=${p.userCode}`);
+    new import_obsidian5.Notice(`\u6B63\u5728\u7B49\u5F85\u8BAF\u98DE\u6388\u6743\u5B8C\u6210\uFF08\u7528\u6237\u7801 ${p.userCode || "?"}\uFF09\u2026`, 6e3);
     this.startAuthPolling(flow);
   }
   async logout() {

@@ -12,6 +12,8 @@ interface PendingAuth {
   tokenEndpoint: string;
   interval: number;
   expiresAt: number;
+  userCode: string;
+  verificationUriComplete: string;
 }
 
 interface PluginData {
@@ -50,8 +52,14 @@ export class IflytekSyncPlugin extends Plugin {
       this.refreshIndicator();
     });
 
-    this.debugLines = [];
+    try {
+      const existing = await this.app.vault.adapter.read(`${this.manifest.dir}/auth-debug.log`);
+      this.debugLines = existing.split("\n").filter(Boolean);
+    } catch {
+      this.debugLines = [];
+    }
     setDebugLog((line) => this.writeDebugLine(line));
+    this.writeDebugLine("--- 插件加载 ---");
 
     const ribbonEl = this.addRibbonIcon("mic", "同步讯飞录音", () => void this.syncCommand());
     ribbonEl.empty();
@@ -122,8 +130,8 @@ export class IflytekSyncPlugin extends Plugin {
     const existingCred = this.tokenManager ? this.tokenManager.credential : null;
     const existingClientId = this.data.clientId ?? existingCred?.clientId ?? this.activeFlow?.clientId;
 
-    // 复用仍在有效期内的 flow，避免每次点授权都生成新码导致旧码失效
-    if (this.activeFlow && this.flowExpiresAt > Date.now()) {
+    // 复用仍在有效期内、且带有可显示链接的 flow；否则重新发起（避免显示空码）
+    if (this.activeFlow && this.flowExpiresAt > Date.now() && this.activeFlow.verificationUriComplete) {
       this.showAuthModal(this.activeFlow, "已为你保留之前的授权链接，请继续用它（保持应用打开，授权会自动完成）。");
       return;
     }
@@ -144,7 +152,9 @@ export class IflytekSyncPlugin extends Plugin {
         clientId: flow.clientId,
         tokenEndpoint: flow.tokenEndpoint,
         interval: flow.interval || 5,
-        expiresAt: this.flowExpiresAt
+        expiresAt: this.flowExpiresAt,
+        userCode: flow.userCode,
+        verificationUriComplete: flow.verificationUriComplete
       };
       await this.saveData(this.data);
       this.writeDebugLine(`开始授权 user_code=${flow.userCode} uri=${flow.verificationUriComplete}`);
@@ -237,9 +247,9 @@ export class IflytekSyncPlugin extends Plugin {
       return;
     }
     const flow: DeviceFlow = {
-      verificationUri: "",
-      verificationUriComplete: "",
-      userCode: "",
+      verificationUri: p.verificationUriComplete,
+      verificationUriComplete: p.verificationUriComplete,
+      userCode: p.userCode,
       expiresIn: Math.floor((p.expiresAt - Date.now()) / 1000),
       interval: p.interval || 5,
       clientId: p.clientId,
@@ -248,8 +258,8 @@ export class IflytekSyncPlugin extends Plugin {
     };
     this.activeFlow = flow;
     this.flowExpiresAt = p.expiresAt;
-    this.writeDebugLine("检测到未完成的授权，自动恢复轮询");
-    new Notice("正在等待讯飞授权完成…", 5000);
+    this.writeDebugLine(`恢复未完成的授权 user_code=${p.userCode}`);
+    new Notice(`正在等待讯飞授权完成（用户码 ${p.userCode || "?"}）…`, 6000);
     this.startAuthPolling(flow);
   }
 
